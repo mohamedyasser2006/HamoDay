@@ -1,0 +1,5 @@
+{
+  "framework": null,
+  "buildCommand": "mkdir -p public && awk 1 src/* > public/index.html && cp -r android/assets/gym public/",
+  "outputDirectory": "public"
+}

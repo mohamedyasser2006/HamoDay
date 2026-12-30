@@ -1,6 +1,6 @@
 /* ================= المساعد الذكي ================= */
-var AI_URL='';  /* https://xxxx.supabase.co */
-var AI_KEY='';  /* anon / publishable key - مش مفتاح Gemini */
+var AI_URL='https://mqpnubmrugpvxxvsqkug.supabase.co';  /* https://xxxx.supabase.co */
+var AI_KEY='sb_publishable_UFTVsbdxEfa7r2gHE4lLsA_ST5_m2_T';  /* anon / publishable key - مش مفتاح Gemini */
 var AI={busy:false,title:'',text:''};
 function aiDevice(){
  var d=''; try{ d=localStorage.getItem('hd_dev'); if(!d){ d=Math.random().toString(36).slice(2)+Date.now().toString(36); localStorage.setItem('hd_dev',d); } }catch(e){ d='nostorage-device'; }

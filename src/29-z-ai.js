@@ -9,7 +9,7 @@ function aiDevice(){
 function aiAsk(title,task,text,file){
  if(AI.busy) return;
  if(!AI_URL||!AI_KEY){ toast('المساعد لسه متوصلش بالسيرفر'); return; }
- AI.busy=true; AI.title=title; AI.text=''; AI.where=screen; render();
+ AI.busy=true; AI.map=task==='mindmap'; AI.title=title; AI.text=''; AI.where=screen; render();
  fetch(AI_URL+'/functions/v1/ai',{method:'POST',headers:{'Content-Type':'application/json',apikey:AI_KEY,Authorization:'Bearer '+AI_KEY},
    body:JSON.stringify({task:task,text:text,file:file||null,device:aiDevice()})})
   .then(function(r){ return r.json(); })
@@ -48,16 +48,16 @@ function aiBox(){
  if(AI.where!==screen) return '';
  if(AI.busy) return '<div class="card"><div class="empty">بيفكر…</div></div>';
  if(!AI.text) return '';
- return '<div class="card"><div class="lbl">'+esc(AI.title)+'</div><div style="white-space:pre-wrap;line-height:1.9">'+esc(AI.text)+'</div>'
+ return '<div class="card"><div class="lbl">'+esc(AI.title)+'</div>'+(AI.map?mapHTML(AI.text):'<div style="white-space:pre-wrap;line-height:1.9">'+esc(AI.text)+'</div>')
   +'<div class="hint">رد من ذكاء اصطناعي وممكن يغلط، راجعه.</div></div>';
 }
-var STUDY={summary:'تلخيص',questions:'أسئلة',exam:'امتحان',points:'أهم النقط'};
+var STUDY={summary:'تلخيص',questions:'أسئلة',exam:'امتحان',points:'أهم النقط',mindmap:'خريطة ذهنية'};
 function aiStudyCard(){
  var h='<div class="card"><div class="lbl">✨ مساعد المذاكرة</div><input type="file" id="aiPick" accept="application/pdf,image/jpeg,image/png,image/webp">';
  if(AI.file){
   h+='<div class="hint">'+esc(AI.file.name)+'</div><div class="btnrow">';
   Object.keys(STUDY).forEach(function(k){ h+=aiBtn(k,STUDY[k]); });
-  h+='</div>';
+  h+=aiBtn('nlm','ابعت لـ NotebookLM')+'</div>';
  }
  return h+'</div>';
 }
@@ -87,6 +87,7 @@ document.addEventListener('click',function(ev){
  var a=el.getAttribute('data-ai'), v=el.getAttribute('data-v');
  if(a==='plan') aiPlan(); else if(a==='gym') aiGym();
  else if(a==='food'){ if(!AI.info.trim()){ toast('اكتب وزنك وطولك وهدفك الأول'); return; } aiAsk('نظام التغذية','food',AI.info); }
+ else if(a==='nlm'){ if(AI.file) toNotebook(new File([Uint8Array.from(atob(AI.file.data),function(c){ return c.charCodeAt(0); })],AI.file.name,{type:AI.file.mime})); }
  else if(STUDY[a]){ if(AI.file) aiAsk(STUDY[a]+' · '+AI.file.name,a,'ملف: '+AI.file.name,{mime:AI.file.mime,data:AI.file.data}); }
  else if(a==='page'){ var b=bookById(v); if(b) aiPage(b); }
  else if(a==='file'){ var p=v.split('|'), tr=S.tracks.filter(function(z){ return String(z.id)===p[0]; })[0];
@@ -107,9 +108,9 @@ function recAI(r){
  var b=function(a,l){ return '<button class="btn" data-lec="'+a+'" data-v="'+r.id+'">'+l+'</button>'; };
  var block=function(title,t){ return t?'<details class="card"><summary>'+title+'</summary><div style="white-space:pre-wrap;line-height:1.9">'+esc(t)+'</div></details>':''; };
  var done=x.text&&!x.partial;
- var h='<div class="btnrow">'+(done?b('sum','تلخيص المحاضرة')+b('points','أهم النقاط')+b('copy','انسخ النص'):b('text','✨ '+(x.partial?'كمّل التفريغ':'تفريغ المحاضرة')))+'</div>';
+ var h='<div class="btnrow">'+(done?b('sum','تلخيص المحاضرة')+b('points','أهم النقاط')+b('map','خريطة ذهنية')+b('nlm','ابعت لـ NotebookLM')+b('copy','انسخ النص'):b('text','✨ '+(x.partial?'كمّل التفريغ':'تفريغ المحاضرة')))+'</div>';
  if(LEC.id===r.id&&LEC.msg) h+='<div class="hint">'+esc(LEC.msg)+'</div>';
- return h+block('نص المحاضرة',x.text)+block('الملخص',x.sum)+block('أهم النقاط',x.points);
+ return h+block('نص المحاضرة',x.text)+block('الملخص',x.sum)+block('أهم النقاط',x.points)+(x.map?'<details class="card" open><summary>الخريطة الذهنية</summary>'+mapHTML(x.map)+'</details>':'');
 }
 function lecFetch(q,opts){
  opts.method='POST'; opts.headers.apikey=AI_KEY; opts.headers.Authorization='Bearer '+AI_KEY;
@@ -118,6 +119,7 @@ function lecFetch(q,opts){
 }
 function lecRun(rec,a){
  var x=HamoRec.info(rec.file); if(!x) return;
+ if(a==='nlm'){ toNotebook(new File([x.text],'lecture.txt',{type:'text/plain'})); return; }
  if(a==='copy'){ navigator.clipboard.writeText(x.text).then(function(){ toast('اتنسخ ✓'); }); return; }
  if(LEC.msg.indexOf('…')>=0){ toast('استنى الطلب اللي شغال يخلص'); return; }
  var say=function(m){ LEC.id=rec.id; LEC.msg=m; if(screen==='rec') render(); };
@@ -134,8 +136,8 @@ function lecRun(rec,a){
   job=step(x.done.length);
  } else {
   say('بيشتغل…');
-  job=lecFetch('',{headers:{'Content-Type':'application/json'},body:JSON.stringify({task:a==='sum'?'lecsum':'lecpoints',text:x.text,device:aiDevice()})})
-   .then(function(t){ x[a==='sum'?'sum':'points']=t; return keep(); });
+  job=lecFetch('',{headers:{'Content-Type':'application/json'},body:JSON.stringify({task:{sum:'lecsum',points:'lecpoints',map:'mindmap'}[a],text:x.text,device:aiDevice()})})
+   .then(function(t){ x[a]=t; return keep(); });
  }
  job.then(function(){ say(''); },function(e){ say(e&&e.message&&!/fetch|Load failed/i.test(e.message)?e.message:'مفيش اتصال أو السيرفر واقف'); });
 }
@@ -144,3 +146,19 @@ document.addEventListener('click',function(ev){
  var rec=recFind(+el.getAttribute('data-v'))||recFind(el.getAttribute('data-v'));
  if(rec) lecRun(rec,el.getAttribute('data-lec'));
 });
+
+/* الخريطة الذهنية: سطور بمسافات بادئة تتحول لشجرة */
+function mapHTML(t){
+ return '<div style="line-height:1.7">'+String(t).split('\n').map(function(l){
+  var m=l.match(/^(\s*)[-*•]\s+(.*)$/); if(!m) return '';
+  var d=Math.min(4,Math.floor(m[1].replace(/\t/g,'  ').length/2));
+  return '<div style="margin:6px 0;margin-inline-start:'+(d*18)+'px;padding:4px 10px;border-inline-start:3px solid currentColor;'+(d?'':'font-weight:700;')+'">'+esc(m[2].replace(/\*\*/g,''))+'</div>';
+ }).join('')+'</div>';
+}
+/* مشاركة الملف مع NotebookLM، ولو المشاركة مش متاحة نفتح الموقع */
+function toNotebook(f){
+ if(navigator.canShare&&navigator.canShare({files:[f]})){ navigator.share({files:[f]}).catch(function(){}); return; }
+ var a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); a.remove();
+ window.open('https://notebooklm.google.com','_blank');
+ toast('الملف نزل على جهازك، ارفعه في NotebookLM');
+}

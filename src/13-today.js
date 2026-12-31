@@ -318,7 +318,6 @@ R.launch=function(){
  });
  h+='<button class="ltile" data-act="go" data-scr="library"><span class="li"><svg viewBox="0 0 48 48"><path d="M10 12h10c2 0 4 2 4 4v22c0-2-2-3-4-3H10zM38 12H28c-2 0-4 2-4 4v22c0-2 2-3 4-3h10z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg></span>'
    +'<span class="ln">مكتبتي</span></button>';
- h+='<button class="ltile" data-act="go" data-scr="ai"><span class="li" style="font-size:40px">✨</span><span class="ln">المساعد</span></button>';
  h+='<button class="ltile" data-act="go" data-scr="report"><span class="li">'+HUBICON.rep+'</span>'
   +'<span class="ln">التقارير</span></button>';
  h+='</div>';

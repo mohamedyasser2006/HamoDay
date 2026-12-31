@@ -34,7 +34,7 @@ R.rec=function(){
    +'<div class="btnrow"><button class="btn" data-act="recplay" data-id="'+r.id+'">شغّل</button>'
    +'<button class="btn" data-act="recshare" data-id="'+r.id+'">ابعت</button>'
    +'<button class="btn'+(r.status==='done'?' solid':'')+'" data-act="recdone" data-id="'+r.id+'">'+(r.status==='done'?'خلصت ✓':'خلصت المحاضرة')+'</button></div>'
-   +'<div class="btnrow"><button class="btn" data-act="recdel" data-id="'+r.id+'">امسح</button></div></div>';
+   +'<div class="btnrow"><button class="btn" data-act="recdel" data-id="'+r.id+'">امسح</button></div>'+(window.recAI?recAI(r):'')+'</div>';
  });
  h+='<div class="hint">«ابعت» بيفتح مشاركة أندرويد: اختار محادثة Instinct أو ChatGPT وابعت الملف، وبعدها علّم «خلصت المحاضرة».</div></section>';
  return h;

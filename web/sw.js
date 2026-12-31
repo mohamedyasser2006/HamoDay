@@ -1,4 +1,4 @@
-const CACHE='hamoday-2';
+const CACHE='hamoday-5';
 const CORE=['/','/shim.js','/manifest.webmanifest','/icon-192.png','/icon-180.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)));});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));

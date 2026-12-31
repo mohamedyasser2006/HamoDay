@@ -53,6 +53,7 @@ document.addEventListener('click',function(e){
     var rr='err';
     try{ rr=(typeof AndroidApp!=='undefined'&&AndroidApp.recStart)?AndroidApp.recStart():'demo'; }catch(e){ rr='err'; }
     if(rr==='ok'||rr==='demo'){ REC.on=true; REC.t0=Date.now(); REC.name=nmv||'محاضرة بدون اسم'; startRecTimer(); render(); }
+    else if(rr==='wait') toast('بنشغّل الميكروفون…');
     else if(rr==='perm') toast('لازم تسمح للتطبيق إنه يسجل صوت');
     else if(rr==='busy') toast('فيه تسجيل شغال بالفعل');
     else toast('مش قادر أبدأ التسجيل');
